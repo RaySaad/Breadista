@@ -79,6 +79,21 @@ class EmployeeAccountStatementWizard(models.TransientModel):
             ("display_type", "not in", ("line_section", "line_subsection", "line_note")),
         ]
 
+    def _format_statement_amount(self, amount, currency):
+        """Normalize formatted amounts for QWeb/PDF rendering.
+
+        Some PDF engines render non-breaking spaces from Odoo's format_amount()
+        as stray characters like 'Â'. Replace all common non-breaking spaces with a
+        normal ASCII space before passing the text to QWeb.
+        """
+        value = format_amount(self.env, amount, currency)
+        return (
+            value
+            .replace(" ", " ")
+            .replace(" ", " ")
+            .replace(" ", " ")
+        )
+
     def _prepare_statement_data(self):
         self.ensure_one()
         self._check_dates()
@@ -117,9 +132,9 @@ class EmployeeAccountStatementWizard(models.TransientModel):
                 "debit": line.debit,
                 "credit": line.credit,
                 "balance": running_balance,
-                "debit_label": format_amount(self.env, line.debit, currency) if line.debit else "",
-                "credit_label": format_amount(self.env, line.credit, currency) if line.credit else "",
-                "balance_label": format_amount(self.env, running_balance, currency),
+                "debit_label": self._format_statement_amount(line.debit, currency) if line.debit else "",
+                "credit_label": self._format_statement_amount(line.credit, currency) if line.credit else "",
+                "balance_label": self._format_statement_amount(running_balance, currency),
             })
 
         now_utc = fields.Datetime.now()
@@ -148,10 +163,10 @@ class EmployeeAccountStatementWizard(models.TransientModel):
             "period_debit": total_debit,
             "period_credit": total_credit,
             "closing_balance": closing_balance,
-            "opening_balance_label": format_amount(self.env, opening_balance, currency),
-            "period_debit_label": format_amount(self.env, total_debit, currency),
-            "period_credit_label": format_amount(self.env, total_credit, currency),
-            "closing_balance_label": format_amount(self.env, closing_balance, currency),
+            "opening_balance_label": self._format_statement_amount(opening_balance, currency),
+            "period_debit_label": self._format_statement_amount(total_debit, currency),
+            "period_credit_label": self._format_statement_amount(total_credit, currency),
+            "closing_balance_label": self._format_statement_amount(closing_balance, currency),
             "lines": lines,
             "printed_by": self.env.user.name,
             "printed_on": local_now.strftime("%d/%m/%Y %H:%M:%S"),

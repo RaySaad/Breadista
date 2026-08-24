@@ -1,6 +1,6 @@
 {
     "name": "Employee Account Statement",
-    "version": "19.0.1.0.4",
+    "version": "19.0.1.0.5",
     "category": "Accounting/Accounting",
     "summary": "Assign employees to journal items and print employee account statements",
     "description": """
